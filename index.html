@@ -1,69 +1,140 @@
 <!DOCTYPE html>
-<html lang="es" data-theme="light">
+<html lang="es">
 <head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  
-  <!-- Mejora SEO -->
-  <meta name="description" content="Sistema de Gestión de Gastos (SGG) - Inicia sesión para controlar tus finanzas personales.">
-  
-  <title>SGG - Inicio de Sesión</title>
-
-  <!-- Precarga de Estilos -->
-  <link rel="preload" href="css/style.css" as="style">
-  <link rel="stylesheet" href="css/style.css">
-
-  <!-- Scripts Asíncronos No Bloqueantes (Mejora Performance) -->
-  <script src="js/theme.js" defer></script>
-  <script src="js/storage.js" defer></script>
-  <script src="js/validators.js" defer></script>
-  <script src="js/ui-helpers.js" defer></script>
-  <script src="js/login.js" defer></script>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>SGG - Sistema de Gestión de Gastos</title>
+    <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body class="light-theme">
 
-  <!-- Switch Control de Tema -->
-  <div class="top-bar">
-    <div class="theme-switch-container">
-      <span>Modo</span>
-      <label class="switch">
-        <input type="checkbox" id="theme-toggle" aria-label="Cambiar modo oscuro/claro">
-        <span class="slider"></span>
-      </label>
-    </div>
-  </div>
+    <header>
+        <button id="theme-toggle" aria-label="Cambiar modo de color" class="btn-secondary">🌙 Modo Oscuro</button>
+    </header>
 
-  <main class="auth-container">
-    <div class="auth-header">
-      <h1>Sistema de Gestión de Gastos</h1>
-      <p>Inicie sesión para acceder a su cuenta</p>
-    </div>
+    <main class="auth-container">
+        <!-- SECCIÓN 1: INICIAR SESIÓN -->
+        <section id="login-section" class="auth-card">
+            <h1>Iniciar Sesión</h1>
+            <p class="subtitle">SGG - Controla tus finanzas</p>
+            
+            <form id="login-form" novalidate>
+                <div class="form-group">
+                    <label for="login-email">Correo Electrónico</label>
+                    <input type="email" id="login-email" required placeholder="correo@ejemplo.com">
+                </div>
+                <div class="form-group">
+                    <label for="login-password">Contraseña</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="login-password" required placeholder="••••••••">
+                        <button type="button" class="toggle-password" data-target="login-password" aria-label="Mostrar u ocultar contraseña">👁️</button>
+                    </div>
+                </div>
+                <button type="submit" id="btn-login" class="btn-primary">Ingresar</button>
+            </form>
+            
+            <div class="auth-links">
+                <button type="button" class="link-btn" onclick="switchView('register')">Crear una cuenta</button>
+                <button type="button" class="link-btn" onclick="switchView('recover')">¿Olvidaste tu contraseña?</button>
+            </div>
+            <div id="login-feedback" class="feedback-msg" aria-live="polite"></div>
+        </section>
 
-    <div id="login-alert" class="alert" role="alert"></div>
+        <!-- SECCIÓN 2: REGISTRO (RF-03) -->
+        <section id="register-section" class="auth-card hidden">
+            <h2>Crear Cuenta</h2>
+            <p class="subtitle">Únete al Sistema de Gestión de Gastos</p>
+            
+            <form id="register-form" novalidate>
+                <div class="form-group">
+                    <label for="reg-firstname">Nombre/s</label>
+                    <input type="text" id="reg-firstname" required placeholder="Ej: Juan Carlos">
+                </div>
+                <div class="form-group">
+                    <label for="reg-lastname">Apellido/s</label>
+                    <input type="text" id="reg-lastname" required placeholder="Ej: Pérez Gómez">
+                </div>
+                <div class="form-group">
+                    <label for="reg-dob">Fecha de Nacimiento</label>
+                    <input type="date" id="reg-dob" required>
+                </div>
+                <div class="form-group">
+                    <label for="reg-email">Correo Electrónico</label>
+                    <input type="email" id="reg-email" required placeholder="juan@empresa.com.ar">
+                </div>
+                <div class="form-group">
+                    <label for="reg-password">Contraseña</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="reg-password" required placeholder="Crea una contraseña segura">
+                        <button type="button" class="toggle-password" data-target="reg-password" aria-label="Mostrar u ocultar contraseña">👁️</button>
+                    </div>
+                    <!-- Lista de los 5 requisitos en tiempo real -->
+                    <ul class="password-rules" id="reg-rules">
+                        <li id="reg-rule-length" class="invalid">✖ Mínimo 8 caracteres de longitud</li>
+                        <li id="reg-rule-upper" class="invalid">✖ Al menos 1 letra Mayúscula</li>
+                        <li id="reg-rule-lower" class="invalid">✖ Al menos 1 letra Minúscula</li>
+                        <li id="reg-rule-number" class="invalid">✖ Al menos 1 número (Dígito)</li>
+                        <li id="reg-rule-special" class="invalid">✖ Al menos 1 carácter especial (!@#$%...)</li>
+                    </ul>
+                </div>
+                <div class="form-group">
+                    <label for="reg-confirm-password">Repetir Contraseña</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="reg-confirm-password" required placeholder="Repite tu contraseña">
+                        <button type="button" class="toggle-password" data-target="reg-confirm-password" aria-label="Mostrar u ocultar contraseña">👁️</button>
+                    </div>
+                </div>
+                <button type="submit" id="btn-register" class="btn-primary" disabled>Registrarse</button>
+            </form>
+            
+            <div class="auth-links">
+                <button type="button" class="link-btn" onclick="switchView('login')">¿Ya tienes cuenta? Inicia sesión</button>
+            </div>
+            <div id="register-feedback" class="feedback-msg" aria-live="polite"></div>
+        </section>
 
-    <!-- Formulario de Login -->
-    <form id="login-form" novalidate>
-      <div class="form-group">
-        <label for="login-email">Correo Electrónico</label>
-        <input type="email" id="login-email" class="form-control" placeholder="ejemplo@dominio.com" required autocomplete="email">
-      </div>
+        <!-- SECCIÓN 3: RECUPERAR / CAMBIAR CONTRASEÑA (RF-04) -->
+        <section id="recover-section" class="auth-card hidden">
+            <h2>Restablecer Contraseña</h2>
+            <p class="subtitle">Ingresa tu correo y define tu nueva contraseña</p>
+            
+            <form id="recover-form" novalidate>
+                <div class="form-group">
+                    <label for="recover-email">Correo Electrónico Registrado</label>
+                    <input type="email" id="recover-email" required placeholder="correo@ejemplo.com">
+                </div>
+                <div class="form-group">
+                    <label for="recover-password">Nueva Contraseña</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="recover-password" required placeholder="Nueva contraseña segura">
+                        <button type="button" class="toggle-password" data-target="recover-password" aria-label="Mostrar u ocultar contraseña">👁️</button>
+                    </div>
+                    <!-- Lista de los 5 requisitos en tiempo real -->
+                    <ul class="password-rules" id="rec-rules">
+                        <li id="rec-rule-length" class="invalid">✖ Mínimo 8 caracteres de longitud</li>
+                        <li id="rec-rule-upper" class="invalid">✖ Al menos 1 letra Mayúscula</li>
+                        <li id="rec-rule-lower" class="invalid">✖ Al menos 1 letra Minúscula</li>
+                        <li id="rec-rule-number" class="invalid">✖ Al menos 1 número (Dígito)</li>
+                        <li id="rec-rule-special" class="invalid">✖ Al menos 1 carácter especial (!@#$%...)</li>
+                    </ul>
+                </div>
+                <div class="form-group">
+                    <label for="recover-confirm-password">Repetir Contraseña</label>
+                    <div class="password-wrapper">
+                        <input type="password" id="recover-confirm-password" required placeholder="Repite la nueva contraseña">
+                        <button type="button" class="toggle-password" data-target="recover-confirm-password" aria-label="Mostrar u ocultar contraseña">👁️</button>
+                    </div>
+                </div>
+                <button type="submit" id="btn-recover" class="btn-primary" disabled>Cambiar Contraseña</button>
+            </form>
+            
+            <div class="auth-links">
+                <button type="button" class="link-btn" onclick="switchView('login')">Volver al Inicio de Sesión</button>
+            </div>
+            <div id="recover-feedback" class="feedback-msg" aria-live="polite"></div>
+        </section>
+    </main>
 
-      <div class="form-group">
-        <label for="login-password">Contraseña</label>
-        <div class="input-wrapper">
-          <input type="password" id="login-password" class="form-control" placeholder="••••••••" required autocomplete="current-password">
-          <button type="button" id="toggle-login-password" class="toggle-password-btn" title="Mostrar u ocultar contraseña" aria-label="Mostrar u ocultar contraseña">👁️</button>
-        </div>
-      </div>
-
-      <button type="submit" id="login-submit-btn" class="btn-primary">Iniciar Sesión</button>
-    </form>
-
-    <div class="auth-footer">
-      <p><a href="recuperar.html">¿Olvidaste tu contraseña?</a></p>
-      <p style="margin-top: 8px;">¿No tienes cuenta? <a href="registro.html">Regístrate aquí</a></p>
-    </div>
-  </main>
-
+    <script src="js/login.js"></script>
 </body>
 </html>
