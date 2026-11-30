@@ -9,7 +9,7 @@
 <body class="light-theme">
 
     <header>
-        <button id="theme-toggle" aria-label="Cambiar modo de color" class="btn-secondary">🌙 Modo Oscuro</button>
+        <button type="button" id="theme-toggle" aria-label="Cambiar modo de color" class="btn-secondary">🌙 Modo Oscuro</button>
     </header>
 
     <main class="auth-container">
@@ -27,15 +27,15 @@
                     <label for="login-password">Contraseña</label>
                     <div class="password-wrapper">
                         <input type="password" id="login-password" required placeholder="••••••••">
-                        <button type="button" class="toggle-password" data-target="login-password" aria-label="Mostrar u ocultar contraseña">👁️</button>
+                        <button type="button" class="toggle-password" data-target="login-password" title="Mostrar/Ocultar contraseña">👁️</button>
                     </div>
                 </div>
                 <button type="submit" id="btn-login" class="btn-primary">Ingresar</button>
             </form>
             
             <div class="auth-links">
-                <button type="button" class="link-btn" onclick="switchView('register')">Crear una cuenta</button>
-                <button type="button" class="link-btn" onclick="switchView('recover')">¿Olvidaste tu contraseña?</button>
+                <button type="button" class="link-btn" data-view="register">Crear una cuenta</button>
+                <button type="button" class="link-btn" data-view="recover">¿Olvidaste tu contraseña?</button>
             </div>
             <div id="login-feedback" class="feedback-msg" aria-live="polite"></div>
         </section>
@@ -66,9 +66,8 @@
                     <label for="reg-password">Contraseña</label>
                     <div class="password-wrapper">
                         <input type="password" id="reg-password" required placeholder="Crea una contraseña segura">
-                        <button type="button" class="toggle-password" data-target="reg-password" aria-label="Mostrar u ocultar contraseña">👁️</button>
+                        <button type="button" class="toggle-password" data-target="reg-password" title="Mostrar/Ocultar contraseña">👁️</button>
                     </div>
-                    <!-- Lista de los 5 requisitos en tiempo real -->
                     <ul class="password-rules" id="reg-rules">
                         <li id="reg-rule-length" class="invalid">✖ Mínimo 8 caracteres de longitud</li>
                         <li id="reg-rule-upper" class="invalid">✖ Al menos 1 letra Mayúscula</li>
@@ -81,14 +80,14 @@
                     <label for="reg-confirm-password">Repetir Contraseña</label>
                     <div class="password-wrapper">
                         <input type="password" id="reg-confirm-password" required placeholder="Repite tu contraseña">
-                        <button type="button" class="toggle-password" data-target="reg-confirm-password" aria-label="Mostrar u ocultar contraseña">👁️</button>
+                        <button type="button" class="toggle-password" data-target="reg-confirm-password" title="Mostrar/Ocultar contraseña">👁️</button>
                     </div>
                 </div>
                 <button type="submit" id="btn-register" class="btn-primary" disabled>Registrarse</button>
             </form>
             
             <div class="auth-links">
-                <button type="button" class="link-btn" onclick="switchView('login')">¿Ya tienes cuenta? Inicia sesión</button>
+                <button type="button" class="link-btn" data-view="login">¿Ya tienes cuenta? Inicia sesión</button>
             </div>
             <div id="register-feedback" class="feedback-msg" aria-live="polite"></div>
         </section>
@@ -107,9 +106,8 @@
                     <label for="recover-password">Nueva Contraseña</label>
                     <div class="password-wrapper">
                         <input type="password" id="recover-password" required placeholder="Nueva contraseña segura">
-                        <button type="button" class="toggle-password" data-target="recover-password" aria-label="Mostrar u ocultar contraseña">👁️</button>
+                        <button type="button" class="toggle-password" data-target="recover-password" title="Mostrar/Ocultar contraseña">👁️</button>
                     </div>
-                    <!-- Lista de los 5 requisitos en tiempo real -->
                     <ul class="password-rules" id="rec-rules">
                         <li id="rec-rule-length" class="invalid">✖ Mínimo 8 caracteres de longitud</li>
                         <li id="rec-rule-upper" class="invalid">✖ Al menos 1 letra Mayúscula</li>
@@ -122,14 +120,14 @@
                     <label for="recover-confirm-password">Repetir Contraseña</label>
                     <div class="password-wrapper">
                         <input type="password" id="recover-confirm-password" required placeholder="Repite la nueva contraseña">
-                        <button type="button" class="toggle-password" data-target="recover-confirm-password" aria-label="Mostrar u ocultar contraseña">👁️</button>
+                        <button type="button" class="toggle-password" data-target="recover-confirm-password" title="Mostrar/Ocultar contraseña">👁️</button>
                     </div>
                 </div>
                 <button type="submit" id="btn-recover" class="btn-primary" disabled>Cambiar Contraseña</button>
             </form>
             
             <div class="auth-links">
-                <button type="button" class="link-btn" onclick="switchView('login')">Volver al Inicio de Sesión</button>
+                <button type="button" class="link-btn" data-view="login">Volver al Inicio de Sesión</button>
             </div>
             <div id="recover-feedback" class="feedback-msg" aria-live="polite"></div>
         </section>
