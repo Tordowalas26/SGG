@@ -1,138 +1,266 @@
-// 1. Usuarios Predeterminados de Prueba (Requisito Obligatorio)
-const DEFAULT_USERS = [
-    { name: "Admin SGG", email: "admin@sgg.com", password: "password123" },
-    { name: "Usuario Prueba", email: "user@sgg.com", password: "password2026" }
-];
-
-// Inicialización de persistencia local segura (DRY)
-if (!localStorage.getItem('users')) {
-    localStorage.setItem('users', JSON.stringify(DEFAULT_USERS));
-}
-
-// 2. Control de Vistas (Navegación interna limpia)
+// ==========================================
+// 1. NAVEGACIÓN ENTRE VISTAS Y TEMA OSCURO
+// ==========================================
 function switchView(view) {
     document.getElementById('login-section').classList.add('hidden');
     document.getElementById('register-section').classList.add('hidden');
     document.getElementById('recover-section').classList.add('hidden');
-    
-    // Limpieza de estados anteriores
-    clearFeedback();
+
+    // Limpiar mensajes de estado al cambiar de vista
+    document.querySelectorAll('.feedback-msg').forEach(el => {
+        el.textContent = '';
+        el.className = 'feedback-msg';
+    });
 
     if (view === 'login') document.getElementById('login-section').classList.remove('hidden');
     if (view === 'register') document.getElementById('register-section').classList.remove('hidden');
     if (view === 'recover') document.getElementById('recover-section').classList.remove('hidden');
 }
 
-// Helper funcional (DRY) para renderizar estados visuales
-function showFeedback(elementId, text, isSuccess) {
-    const feedbackEl = document.getElementById(elementId);
-    feedbackEl.textContent = text;
-    feedbackEl.className = `feedback-msg ${isSuccess ? 'success-text' : 'error-text'}`;
+const themeToggle = document.getElementById('theme-toggle');
+themeToggle.addEventListener('click', () => {
+    document.body.classList.toggle('dark-theme');
+    const isDark = document.body.classList.contains('dark-theme');
+    themeToggle.textContent = isDark ? '☀️ Modo Claro' : '🌙 Modo Oscuro';
+});
+
+// ==========================================
+// 2. PRIVACIDAD DE CREDENCIALES (VER/OCULTAR)
+// ==========================================
+document.querySelectorAll('.toggle-password').forEach(button => {
+    button.addEventListener('click', () => {
+        const targetId = button.getAttribute('data-target');
+        const input = document.getElementById(targetId);
+        if (input.type === 'password') {
+            input.type = 'text';
+            button.textContent = '🙈';
+        } else {
+            input.type = 'password';
+            button.textContent = '👁️';
+        }
+    });
+});
+
+// ==========================================
+// 3. EXPRESIONES REGULARES Y FUNCIONES AUXILIARES
+// ==========================================
+// Solo letras (incluye tildes y ñ) y espacios internos
+const NAME_REGEX = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+(?:\s+[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+)*$/;
+
+// Email estricto: sin espacios, texto antes de @, dominio con punto y extensión de mínimo 2 letras
+const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}(?:\.[a-zA-Z]{2,})*$/;
+
+function showFeedback(elementId, message, type) {
+    const el = document.getElementById(elementId);
+    el.textContent = message;
+    el.className = `feedback-msg ${type}`;
 }
 
-function clearFeedback() {
-    document.querySelectorAll('.feedback-msg').forEach(el => el.textContent = '');
+function getUsers() {
+    return JSON.parse(localStorage.getItem('sgg_users')) || [];
 }
 
-function getUsersFromStorage() {
-    return JSON.parse(localStorage.getItem('users'));
+function saveUsers(users) {
+    localStorage.setItem('sgg_users', JSON.stringify(users));
 }
 
-// 3. Manejo de Eventos y Validaciones (Ortogonalidad)
-document.addEventListener('DOMContentLoaded', () => {
-    
-    // --- LÓGICA DEL ACCESORIO DE TEMA (DARK/LIGHT) ---
-    const themeToggle = document.getElementById('theme-toggle');
-    const currentTheme = localStorage.getItem('theme') || 'light';
-    
-    document.body.className = `${currentTheme}-theme`;
-    themeToggle.textContent = currentTheme === 'dark' ? '☀️ Modo Claro' : '🌙 Modo Oscuro';
+// ==========================================
+// 4. VALIDACIÓN DE CONTRASEÑA EN TIEMPO REAL
+// ==========================================
+function setupPasswordValidator(inputId, prefix, submitBtnId) {
+    const input = document.getElementById(inputId);
+    const submitBtn = document.getElementById(submitBtnId);
 
-    themeToggle.addEventListener('click', () => {
-        if (document.body.classList.contains('light-theme')) {
-            document.body.className = 'dark-theme';
-            themeToggle.textContent = '☀️ Modo Claro';
-            localStorage.setItem('theme', 'dark');
+    const rules = {
+        length: { el: document.getElementById(`${prefix}-rule-length`), text: 'Mínimo 8 caracteres de longitud', test: val => val.length >= 8 },
+        upper:  { el: document.getElementById(`${prefix}-rule-upper`),  text: 'Al menos 1 letra Mayúscula', test: val => /[A-Z]/.test(val) },
+        lower:  { el: document.getElementById(`${prefix}-rule-lower`),  text: 'Al menos 1 letra Minúscula', test: val => /[a-z]/.test(val) },
+        number: { el: document.getElementById(`${prefix}-rule-number`), text: 'Al menos 1 número (Dígito)', test: val => /[0-9]/.test(val) },
+        special:{ el: document.getElementById(`${prefix}-rule-special`),text: 'Al menos 1 carácter especial (!@#$%...)', test: val => /[^A-Za-z0-9]/.test(val) }
+    };
+
+    input.addEventListener('input', () => {
+        const val = input.value;
+        let allValid = true;
+
+        for (const key in rules) {
+            const passed = rules[key].test(val);
+            if (passed) {
+                rules[key].el.classList.remove('invalid');
+                rules[key].el.classList.add('valid');
+                rules[key].el.textContent = `✔ ${rules[key].text}`;
+            } else {
+                rules[key].el.classList.remove('valid');
+                rules[key].el.classList.add('invalid');
+                rules[key].el.textContent = `✖ ${rules[key].text}`;
+                allValid = false;
+            }
+        }
+
+        // El botón permanece deshabilitado hasta que la lista esté 100% verde
+        submitBtn.disabled = !allValid;
+    });
+}
+
+setupPasswordValidator('reg-password', 'reg', 'btn-register');
+setupPasswordValidator('recover-password', 'rec', 'btn-recover');
+
+// ==========================================
+// 5. FORMULARIO DE REGISTRO (RF-03)
+// ==========================================
+document.getElementById('register-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+
+    // 2.1 Captura de identidad con trim()
+    const firstNameInput = document.getElementById('reg-firstname');
+    const lastNameInput = document.getElementById('reg-lastname');
+    const firstName = firstNameInput.value.trim();
+    const lastName = lastNameInput.value.trim();
+    firstNameInput.value = firstName;
+    lastNameInput.value = lastName;
+
+    if (!firstName || !NAME_REGEX.test(firstName)) {
+        return showFeedback('register-feedback', 'El campo Nombre/s es obligatorio y solo admite letras.', 'error');
+    }
+    if (!lastName || !NAME_REGEX.test(lastName)) {
+        return showFeedback('register-feedback', 'El campo Apellido/s es obligatorio y solo admite letras.', 'error');
+    }
+
+    // 2.2 Restricción de edad crítica (>= 14 años)
+    const dobValue = document.getElementById('reg-dob').value;
+    if (!dobValue) {
+        return showFeedback('register-feedback', 'Debes seleccionar tu Fecha de Nacimiento.', 'error');
+    }
+
+    const birthDate = new Date(dobValue + 'T00:00:00');
+    const today = new Date();
+    let age = today.getFullYear() - birthDate.getFullYear();
+    const monthDiff = today.getMonth() - birthDate.getMonth();
+    if (monthDiff < 0 || (monthDiff === 0 && today.getDate() < birthDate.getDate())) {
+        age--;
+    }
+
+    if (age < 14) {
+        return showFeedback('register-feedback', 'Registro rechazado: Debes tener al menos 14 años.', 'error');
+    }
+
+    // 2.3 Validación estricta de Email
+    const email = document.getElementById('reg-email').value.trim().toLowerCase();
+    if (!EMAIL_REGEX.test(email)) {
+        return showFeedback('register-feedback', 'Ingresa un correo electrónico válido (ej: usuario@dominio.com).', 'error');
+    }
+
+    // 3.3 Confirmación de contraseña (Doble Match)
+    const password = document.getElementById('reg-password').value;
+    const confirmPassword = document.getElementById('reg-confirm-password').value;
+
+    if (password !== confirmPassword) {
+        return showFeedback('register-feedback', 'Las contraseñas no coinciden exactamente.', 'error');
+    }
+
+    // Guardar en localStorage
+    const users = getUsers();
+    if (users.some(u => u.email === email)) {
+        return showFeedback('register-feedback', 'Este correo electrónico ya está registrado.', 'error');
+    }
+
+    users.push({ firstName, lastName, dob: dobValue, email, password });
+    saveUsers(users);
+
+    showFeedback('register-feedback', '¡Cuenta creada con éxito! Redirigiendo al login...', 'success');
+    e.target.reset();
+    document.getElementById('btn-register').disabled = true;
+
+    setTimeout(() => switchView('login'), 1500);
+});
+
+// ==========================================
+// 6. INICIO DE SESIÓN Y BLOQUEO POR INTENTOS (3.4)
+// ==========================================
+let failedAttempts = 0;
+let isLockedOut = false;
+
+document.getElementById('login-form').addEventListener('submit', (e) => {
+    e.preventDefault();
+    if (isLockedOut) return;
+
+    const email = document.getElementById('login-email').value.trim().toLowerCase();
+    const password = document.getElementById('login-password').value;
+    const loginBtn = document.getElementById('btn-login');
+
+    if (!EMAIL_REGEX.test(email)) {
+        return showFeedback('login-feedback', 'Formato de correo electrónico inválido.', 'error');
+    }
+
+    const users = getUsers();
+    const user = users.find(u => u.email === email);
+
+    if (user && user.password === password) {
+        failedAttempts = 0;
+        showFeedback('login-feedback', `¡Bienvenido/a, ${user.firstName} ${user.lastName}! Acceso concedido.`, 'success');
+    } else {
+        failedAttempts++;
+        if (failedAttempts >= 3) {
+            isLockedOut = true;
+            loginBtn.disabled = true;
+            let secondsLeft = 30;
+            showFeedback('login-feedback', `Demasiados intentos fallidos. Botón bloqueado por ${secondsLeft} segundos.`, 'error');
+
+            const countdown = setInterval(() => {
+                secondsLeft--;
+                if (secondsLeft > 0) {
+                    showFeedback('login-feedback', `Demasiados intentos fallidos. Botón bloqueado por ${secondsLeft} segundos.`, 'error');
+                } else {
+                    clearInterval(countdown);
+                    isLockedOut = false;
+                    failedAttempts = 0;
+                    loginBtn.disabled = false;
+                    showFeedback('login-feedback', 'Bloqueo finalizado. Puedes intentar ingresar nuevamente.', 'success');
+                }
+            }, 1000);
         } else {
-            document.body.className = 'light-theme';
-            themeToggle.textContent = '🌙 Modo Oscuro';
-            localStorage.setItem('theme', 'light');
+            showFeedback('login-feedback', `Credenciales incorrectas. Intento ${failedAttempts} de 3.`, 'error');
         }
-    });
+    }
+});
 
-    // --- MANEJO DE ENVÍO: LOGIN ---
-    document.getElementById('login-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const email = document.getElementById('login-email').value.trim();
-        const pass = document.getElementById('login-password').value;
+// ==========================================
+// 7. CAMBIO DE CONTRASEÑA (RF-04)
+// ==========================================
+document.getElementById('recover-form').addEventListener('submit', (e) => {
+    e.preventDefault();
 
-        if (!email || !pass) {
-            return showFeedback('login-feedback', 'Todos los campos son requeridos.', false);
-        }
+    const email = document.getElementById('recover-email').value.trim().toLowerCase();
+    const newPassword = document.getElementById('recover-password').value;
+    const confirmNewPassword = document.getElementById('recover-confirm-password').value;
 
-        const users = getUsersFromStorage();
-        const userFound = users.find(u => u.email === email && u.password === pass);
+    if (!EMAIL_REGEX.test(email)) {
+        return showFeedback('recover-feedback', 'Ingresa un correo electrónico válido.', 'error');
+    }
 
-        if (userFound) {
-            showFeedback('login-feedback', `¡Bienvenido/a, ${userFound.name}! Iniciando sesión...`, true);
-            localStorage.setItem('activeSession', JSON.stringify(userFound));
-            // Aquí iría la redirección en incrementos futuros: window.location.href = 'dashboard.html';
-        } else {
-            showFeedback('login-feedback', 'Credenciales incorrectas. Verifique e intente de nuevo.', false);
-        }
-    });
+    const users = getUsers();
+    const userIndex = users.findIndex(u => u.email === email);
 
-    // --- MANEJO DE ENVÍO: REGISTRO ---
-    document.getElementById('register-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const name = document.getElementById('reg-name').value.trim();
-        const email = document.getElementById('reg-email').value.trim();
-        const pass = document.getElementById('reg-password').value;
-        const confirmPass = document.getElementById('reg-confirm-password').value;
+    if (userIndex === -1) {
+        return showFeedback('recover-feedback', 'No existe una cuenta asociada a ese correo.', 'error');
+    }
 
-        if (!name || !email || !pass || !confirmPass) {
-            return showFeedback('register-feedback', 'Por favor complete todos los campos.', false);
-        }
-        if (pass.length < 6) {
-            return showFeedback('register-feedback', 'La contraseña debe tener mínimo 6 caracteres.', false);
-        }
-        if (pass !== confirmPass) {
-            return showFeedback('register-feedback', 'Las contraseñas no coinciden.', false);
-        }
+    // 3.3 Doble Match
+    if (newPassword !== confirmNewPassword) {
+        return showFeedback('recover-feedback', 'Las contraseñas ingresadas no coinciden.', 'error');
+    }
 
-        const users = getUsersFromStorage();
-        if (users.some(u => u.email === email)) {
-            return showFeedback('register-feedback', 'El correo ya se encuentra registrado.', false);
-        }
+    // 4.1 No repetir la contraseña actual guardada en localStorage
+    if (users[userIndex].password === newPassword) {
+        return showFeedback('recover-feedback', 'La nueva contraseña no puede ser igual a la contraseña actual.', 'error');
+    }
 
-        // Guardar nuevo registro
-        users.push({ name, email, password: pass });
-        localStorage.setItem('users', JSON.stringify(users));
+    users[userIndex].password = newPassword;
+    saveUsers(users);
 
-        showFeedback('register-feedback', '¡Cuenta creada con éxito! Redirigiendo...', true);
-        setTimeout(() => {
-            document.getElementById('register-form').reset();
-            switchView('login');
-        }, 2000);
-    });
+    showFeedback('recover-feedback', 'Contraseña actualizada correctamente. Redirigiendo...', 'success');
+    e.target.reset();
+    document.getElementById('btn-recover').disabled = true;
 
-    // --- MANEJO DE ENVÍO: RECUPERACIÓN ---
-    document.getElementById('recover-form').addEventListener('submit', (e) => {
-        e.preventDefault();
-        const email = document.getElementById('recover-email').value.trim();
-
-        if (!email) {
-            return showFeedback('recover-feedback', 'Ingrese un correo electrónico.', false);
-        }
-
-        const users = getUsersFromStorage();
-        const emailExists = users.some(u => u.email === email);
-
-        if (emailExists) {
-            showFeedback('recover-feedback', 'Se ha enviado un enlace de recuperación a su correo.', true);
-            document.getElementById('recover-form').reset();
-        } else {
-            showFeedback('recover-feedback', 'El correo electrónico no está registrado en el sistema.', false);
-        }
-    });
+    setTimeout(() => switchView('login'), 1500);
 });
