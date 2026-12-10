@@ -11,19 +11,28 @@ document.addEventListener('DOMContentLoaded', () => {
     const authView = document.getElementById('auth-view');
     const dashboardView = document.getElementById('dashboard-view');
 
+    const THEMES = ['light', 'dark', 'f1'];
+    const THEME_LABELS = {
+        light: '☀️ Modo: Claro',
+        dark: '🌙 Modo: Oscuro',
+        f1: '🏎️ Modo: Fórmula 1'
+    };
+
     function applyTheme(theme) {
-        const validTheme = (theme === 'dark' || theme === 'f1') ? theme : 'light';
-        document.body.classList.remove('dark-theme', 'f1-theme');
-        if (validTheme === 'dark') document.body.classList.add('dark-theme');
-        if (validTheme === 'f1') document.body.classList.add('f1-theme');
-        themeToggle.value = validTheme;
+        const validTheme = THEMES.includes(theme) ? theme : 'light';
+        document.body.classList.remove('light-theme', 'dark-theme', 'f1-theme');
+        document.body.classList.add(`${validTheme}-theme`);
+        themeToggle.textContent = THEME_LABELS[validTheme];
         localStorage.setItem('sgg_theme', validTheme);
     }
 
     applyTheme(localStorage.getItem('sgg_theme'));
 
-    themeToggle.addEventListener('change', (e) => {
-        applyTheme(e.target.value);
+    themeToggle.addEventListener('click', () => {
+        const currentTheme = localStorage.getItem('sgg_theme') || 'light';
+        const currentIndex = THEMES.indexOf(currentTheme);
+        const nextTheme = THEMES[(currentIndex + 1) % THEMES.length];
+        applyTheme(nextTheme);
     });
 
     function switchAuthSubView(view) {
