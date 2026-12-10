@@ -6,12 +6,15 @@
     --border-color: #d1d5db;
     --primary-color: #1d4ed8;
     --primary-hover: #1e40af;
+    --accent-color: #1d4ed8;
     --danger-color: #b91c1c;
     --danger-hover: #991b1b;
     --success-color: #15803d;
     --badge-bg: #e0e7ff;
     --badge-text: #1e3a8a;
     --row-hover: #f9fafb;
+    --card-radius: 10px;
+    --control-radius: 6px;
 }
 
 body.dark-theme {
@@ -22,12 +25,83 @@ body.dark-theme {
     --border-color: #374151;
     --primary-color: #2563eb;
     --primary-hover: #3b82f6;
+    --accent-color: #60a5fa;
     --danger-color: #f87171;
     --danger-hover: #dc2626;
     --success-color: #4ade80;
     --badge-bg: #1e3a8a;
     --badge-text: #dbeafe;
     --row-hover: #283548;
+}
+
+/* ==========================================
+   TEMA FÓRMULA 1 (PIT-WALL & TELEMETRÍA)
+   ========================================== */
+body.f1-theme {
+    --bg-color: #0b0d11;
+    --card-bg: #151921;
+    --text-color: #ffffff;
+    --text-muted: #cbd5e1;
+    --border-color: #2c3340;
+    --primary-color: #dc0600;
+    --primary-hover: #b30500;
+    --accent-color: #ff4d4d;
+    --danger-color: #ff6b6b;
+    --danger-hover: #b30500;
+    --success-color: #00e676;
+    --badge-bg: #2d0a0a;
+    --badge-text: #ff8585;
+    --row-hover: #1d222d;
+    --card-radius: 4px;
+    --control-radius: 3px;
+    background-image:
+        linear-gradient(45deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.025) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.025) 75%);
+    background-size: 16px 16px;
+    background-position: 0 0, 0 8px, 8px -8px, -8px 0;
+}
+
+body.f1-theme header.in-session {
+    border-bottom: 3px solid #dc0600;
+}
+
+body.f1-theme .auth-card,
+body.f1-theme .card,
+body.f1-theme .modal-card {
+    border-top: 3px solid #dc0600;
+    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
+}
+
+body.f1-theme h1,
+body.f1-theme h2,
+body.f1-theme .brand-badge {
+    font-style: italic;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+}
+
+body.f1-theme .summary-card {
+    border-left: 4px solid #dc0600;
+    border-top: 1px solid var(--border-color);
+}
+
+body.f1-theme .summary-value {
+    font-style: italic;
+    letter-spacing: 0.02em;
+}
+
+body.f1-theme .btn-primary,
+body.f1-theme .btn-danger {
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    font-style: italic;
+}
+
+body.f1-theme .expenses-table th {
+    border-bottom: 2px solid #dc0600;
+    letter-spacing: 0.05em;
 }
 
 * {
@@ -43,7 +117,7 @@ body {
     min-height: 100vh;
     display: flex;
     flex-direction: column;
-    transition: background-color 0.3s, color 0.3s;
+    transition: background-color 0.25s, color 0.25s;
 }
 
 header {
@@ -70,8 +144,8 @@ header.in-session {
     background-color: var(--primary-color);
     color: #ffffff;
     font-weight: 700;
-    padding: 0.25rem 0.6rem;
-    border-radius: 6px;
+    padding: 0.25rem 0.65rem;
+    border-radius: var(--control-radius);
     font-size: 0.9rem;
 }
 
@@ -87,6 +161,22 @@ header.in-session {
     gap: 0.65rem;
 }
 
+.theme-select {
+    width: auto;
+    padding: 0.5rem 0.85rem;
+    border: 1px solid var(--border-color);
+    background-color: var(--card-bg);
+    color: var(--text-color);
+    border-radius: var(--control-radius);
+    font-size: 0.9rem;
+    font-weight: 600;
+    cursor: pointer;
+}
+
+.theme-select:hover {
+    background-color: var(--row-hover);
+}
+
 .auth-container {
     flex: 1;
     display: flex;
@@ -98,8 +188,9 @@ header.in-session {
 .auth-card {
     background-color: var(--card-bg);
     padding: 2rem;
-    border-radius: 10px;
+    border-radius: var(--card-radius);
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.1);
+    border: 1px solid var(--border-color);
     width: 100%;
     max-width: 440px;
 }
@@ -148,7 +239,7 @@ select {
     width: 100%;
     padding: 0.65rem 0.75rem;
     border: 1px solid var(--border-color);
-    border-radius: 6px;
+    border-radius: var(--control-radius);
     background-color: var(--card-bg);
     color: var(--text-color);
     font-size: 0.95rem;
@@ -156,9 +247,9 @@ select {
 
 input:focus,
 select:focus {
-    outline: 2px solid var(--primary-color);
+    outline: 2px solid var(--accent-color);
     outline-offset: 1px;
-    border-color: var(--primary-color);
+    border-color: var(--accent-color);
 }
 
 .password-wrapper {
@@ -192,7 +283,7 @@ select:focus {
     list-style: none;
     margin-top: 0.5rem;
     padding: 0.65rem 0.85rem;
-    border-radius: 6px;
+    border-radius: var(--control-radius);
     background-color: rgba(128, 128, 128, 0.08);
     font-size: 0.82rem;
 }
@@ -221,7 +312,7 @@ select:focus {
     background-color: var(--primary-color);
     color: #ffffff;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--control-radius);
     font-size: 1rem;
     font-weight: 600;
     cursor: pointer;
@@ -243,7 +334,7 @@ select:focus {
     border: 1px solid var(--border-color);
     background-color: var(--card-bg);
     color: var(--text-color);
-    border-radius: 6px;
+    border-radius: var(--control-radius);
     font-weight: 600;
     cursor: pointer;
 }
@@ -268,7 +359,7 @@ select:focus {
 .link-btn {
     background: none;
     border: none;
-    color: var(--primary-color);
+    color: var(--accent-color);
     cursor: pointer;
     font-size: 0.88rem;
     font-weight: 600;
@@ -318,7 +409,7 @@ select:focus {
 .card {
     background-color: var(--card-bg);
     padding: 1.5rem;
-    border-radius: 10px;
+    border-radius: var(--card-radius);
     box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
     border: 1px solid var(--border-color);
 }
@@ -347,7 +438,8 @@ select:focus {
 .summary-value {
     font-size: 1.85rem;
     font-weight: 700;
-    color: var(--primary-color);
+    color: var(--accent-color);
+    font-variant-numeric: tabular-nums;
 }
 
 .summary-count {
@@ -440,6 +532,7 @@ select:focus {
 .amount-cell {
     font-weight: 700;
     white-space: nowrap;
+    font-variant-numeric: tabular-nums;
 }
 
 .category-badge {
@@ -458,7 +551,7 @@ select:focus {
 
 .btn-action {
     padding: 0.35rem 0.65rem;
-    border-radius: 5px;
+    border-radius: var(--control-radius);
     font-size: 0.82rem;
     font-weight: 600;
     cursor: pointer;
@@ -468,12 +561,13 @@ select:focus {
 
 .btn-edit {
     background-color: transparent;
-    border-color: var(--primary-color);
-    color: var(--primary-color);
+    border-color: var(--accent-color);
+    color: var(--accent-color);
 }
 
 .btn-edit:hover {
     background-color: var(--primary-color);
+    border-color: var(--primary-color);
     color: #ffffff;
 }
 
@@ -484,7 +578,8 @@ select:focus {
 }
 
 .btn-delete:hover {
-    background-color: var(--danger-color);
+    background-color: #b91c1c;
+    border-color: #b91c1c;
     color: #ffffff;
 }
 
@@ -498,7 +593,7 @@ select:focus {
 .modal-backdrop {
     position: fixed;
     inset: 0;
-    background-color: rgba(0, 0, 0, 0.55);
+    background-color: rgba(0, 0, 0, 0.6);
     display: flex;
     align-items: center;
     justify-content: center;
@@ -510,7 +605,7 @@ select:focus {
     background-color: var(--card-bg);
     color: var(--text-color);
     border: 1px solid var(--border-color);
-    border-radius: 10px;
+    border-radius: var(--card-radius);
     padding: 1.75rem;
     width: 100%;
     max-width: 440px;
@@ -533,7 +628,7 @@ select:focus {
     font-size: 0.88rem;
     font-weight: 600;
     padding: 0.65rem;
-    border-radius: 6px;
+    border-radius: var(--control-radius);
     background-color: var(--row-hover);
     border: 1px solid var(--border-color);
     margin-bottom: 1.25rem;
@@ -548,7 +643,7 @@ select:focus {
 .btn-danger {
     padding: 0.5rem 1rem;
     border: none;
-    border-radius: 6px;
+    border-radius: var(--control-radius);
     background-color: #b91c1c;
     color: #ffffff;
     font-weight: 600;
