@@ -1,6 +1,6 @@
 document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
-    // 1. PERSISTENCIA DE TEMA DÍA/NOCHE Y VISTAS
+    // 1. PERSISTENCIA DE TEMA (CLARO / OSCURO / F1) Y VISTAS
     // ==========================================
     const mainHeader = document.getElementById('main-header');
     const headerUserInfo = document.getElementById('header-user-info');
@@ -11,16 +11,19 @@ document.addEventListener('DOMContentLoaded', () => {
     const authView = document.getElementById('auth-view');
     const dashboardView = document.getElementById('dashboard-view');
 
-    if (localStorage.getItem('sgg_theme') === 'dark') {
-        document.body.classList.add('dark-theme');
-        themeToggle.textContent = '☀️ Modo Claro';
+    function applyTheme(theme) {
+        const validTheme = (theme === 'dark' || theme === 'f1') ? theme : 'light';
+        document.body.classList.remove('dark-theme', 'f1-theme');
+        if (validTheme === 'dark') document.body.classList.add('dark-theme');
+        if (validTheme === 'f1') document.body.classList.add('f1-theme');
+        themeToggle.value = validTheme;
+        localStorage.setItem('sgg_theme', validTheme);
     }
 
-    themeToggle.addEventListener('click', () => {
-        document.body.classList.toggle('dark-theme');
-        const isDark = document.body.classList.contains('dark-theme');
-        localStorage.setItem('sgg_theme', isDark ? 'dark' : 'light');
-        themeToggle.textContent = isDark ? '☀️ Modo Claro' : '🌙 Modo Oscuro';
+    applyTheme(localStorage.getItem('sgg_theme'));
+
+    themeToggle.addEventListener('change', (e) => {
+        applyTheme(e.target.value);
     });
 
     function switchAuthSubView(view) {
@@ -60,7 +63,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const session = getActiveSession();
 
         if (!session) {
-            // Si no hay sesión activa, bloquear acceso al panel y forzar login
             localStorage.removeItem('sgg_session');
             if (window.location.hash === '#dashboard') {
                 history.replaceState(null, '', window.location.pathname);
@@ -74,7 +76,6 @@ document.addEventListener('DOMContentLoaded', () => {
             return false;
         }
 
-        // Sesión válida: habilitar vista privada del Gestor de Gastos
         authView.classList.add('hidden');
         dashboardView.classList.remove('hidden');
         headerUserInfo.classList.remove('hidden');
@@ -422,7 +423,6 @@ document.addEventListener('DOMContentLoaded', () => {
 
         const userActiveGastos = getUserActiveGastos(session.email);
 
-        // RF-09: Cálculo dinámico del Total Gastado sobre registros activos del usuario
         const total = userActiveGastos.reduce((acc, g) => acc + Number(g.monto), 0);
         totalGastadoEl.textContent = currencyFormatter.format(total);
         totalMovimientosEl.textContent = String(userActiveGastos.length);
@@ -618,7 +618,6 @@ document.addEventListener('DOMContentLoaded', () => {
         const session = getActiveSession();
         if (!session || !pendingDeleteId) return closeDeleteModal();
 
-        // Baja lógica: cambia estado_activo a false sin eliminar el objeto (sin splice)
         const allGastos = getAllGastos();
         const index = allGastos.findIndex(
             g => g.id === pendingDeleteId && g.email_usuario === session.email
