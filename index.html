@@ -3,16 +3,27 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="SGG - Sistema de Gestión de Gastos con autenticación y gestión CRUD de movimientos personales.">
     <title>SGG - Sistema de Gestión de Gastos</title>
     <link rel="stylesheet" href="style.css">
 </head>
 <body class="light-theme">
 
-    <header>
-        <button type="button" id="theme-toggle" aria-label="Cambiar modo de color" class="btn-secondary">🌙 Modo Oscuro</button>
+    <header id="main-header">
+        <div id="header-user-info" class="header-brand hidden">
+            <span class="brand-badge">SGG</span>
+            <span id="user-greeting" class="user-greeting"></span>
+        </div>
+        <div class="header-actions">
+            <button type="button" id="theme-toggle" aria-label="Cambiar modo de color" class="btn-secondary">🌙 Modo Oscuro</button>
+            <button type="button" id="btn-logout" class="btn-secondary btn-logout hidden">Cerrar Sesión</button>
+        </div>
     </header>
 
-    <main class="auth-container">
+    <!-- ==========================================================
+         VISTA PÚBLICA: MÓDULO DE AUTENTICACIÓN
+         ========================================================== -->
+    <main id="auth-view" class="auth-container">
         <!-- SECCIÓN 1: INICIAR SESIÓN -->
         <section id="login-section" class="auth-card">
             <h1>Iniciar Sesión</h1>
@@ -27,7 +38,7 @@
                     <label for="login-password">Contraseña</label>
                     <div class="password-wrapper">
                         <input type="password" id="login-password" required placeholder="••••••••">
-                        <button type="button" class="toggle-password" data-target="login-password" title="Mostrar/Ocultar contraseña">👁️</button>
+                        <button type="button" class="toggle-password" data-target="login-password" title="Mostrar/Ocultar contraseña" aria-label="Mostrar u ocultar contraseña">👁️</button>
                     </div>
                 </div>
                 <button type="submit" id="btn-login" class="btn-primary">Ingresar</button>
@@ -66,7 +77,7 @@
                     <label for="reg-password">Contraseña</label>
                     <div class="password-wrapper">
                         <input type="password" id="reg-password" required placeholder="Crea una contraseña segura">
-                        <button type="button" class="toggle-password" data-target="reg-password" title="Mostrar/Ocultar contraseña">👁️</button>
+                        <button type="button" class="toggle-password" data-target="reg-password" title="Mostrar/Ocultar contraseña" aria-label="Mostrar u ocultar contraseña">👁️</button>
                     </div>
                     <ul class="password-rules" id="reg-rules">
                         <li id="reg-rule-length" class="invalid">✖ Mínimo 8 caracteres de longitud</li>
@@ -80,7 +91,7 @@
                     <label for="reg-confirm-password">Repetir Contraseña</label>
                     <div class="password-wrapper">
                         <input type="password" id="reg-confirm-password" required placeholder="Repite tu contraseña">
-                        <button type="button" class="toggle-password" data-target="reg-confirm-password" title="Mostrar/Ocultar contraseña">👁️</button>
+                        <button type="button" class="toggle-password" data-target="reg-confirm-password" title="Mostrar/Ocultar contraseña" aria-label="Mostrar u ocultar contraseña">👁️</button>
                     </div>
                 </div>
                 <button type="submit" id="btn-register" class="btn-primary" disabled>Registrarse</button>
@@ -106,7 +117,7 @@
                     <label for="recover-password">Nueva Contraseña</label>
                     <div class="password-wrapper">
                         <input type="password" id="recover-password" required placeholder="Nueva contraseña segura">
-                        <button type="button" class="toggle-password" data-target="recover-password" title="Mostrar/Ocultar contraseña">👁️</button>
+                        <button type="button" class="toggle-password" data-target="recover-password" title="Mostrar/Ocultar contraseña" aria-label="Mostrar u ocultar contraseña">👁️</button>
                     </div>
                     <ul class="password-rules" id="rec-rules">
                         <li id="rec-rule-length" class="invalid">✖ Mínimo 8 caracteres de longitud</li>
@@ -120,7 +131,7 @@
                     <label for="recover-confirm-password">Repetir Contraseña</label>
                     <div class="password-wrapper">
                         <input type="password" id="recover-confirm-password" required placeholder="Repite la nueva contraseña">
-                        <button type="button" class="toggle-password" data-target="recover-confirm-password" title="Mostrar/Ocultar contraseña">👁️</button>
+                        <button type="button" class="toggle-password" data-target="recover-confirm-password" title="Mostrar/Ocultar contraseña" aria-label="Mostrar u ocultar contraseña">👁️</button>
                     </div>
                 </div>
                 <button type="submit" id="btn-recover" class="btn-primary" disabled>Cambiar Contraseña</button>
@@ -132,6 +143,124 @@
             <div id="recover-feedback" class="feedback-msg" aria-live="polite"></div>
         </section>
     </main>
+
+    <!-- ==========================================================
+         VISTA PRIVADA: MÓDULO DE GESTIÓN DE GASTOS (CRUD)
+         ========================================================== -->
+    <main id="dashboard-view" class="dashboard-container hidden">
+        <div class="page-heading">
+            <h1>Gestión de Gastos</h1>
+            <p class="subtitle">Registra, actualiza y administra tus movimientos financieros</p>
+        </div>
+
+        <!-- PANEL DE RESUMEN (RF-09) -->
+        <section class="summary-grid" aria-labelledby="summary-heading">
+            <h2 id="summary-heading" class="sr-only">Resumen Financiero</h2>
+            <article class="card summary-card">
+                <span class="summary-label">Total Gastado (Activos)</span>
+                <p id="total-gastado" class="summary-value">$ 0,00</p>
+            </article>
+            <article class="card summary-card">
+                <span class="summary-label">Movimientos Activos</span>
+                <p id="total-movimientos" class="summary-value summary-count">0</p>
+            </article>
+        </section>
+
+        <!-- FORMULARIO (RF-05 / RF-07) + HISTORIAL (RF-06) -->
+        <div class="dashboard-grid">
+            <section class="card form-card" aria-labelledby="form-heading">
+                <h2 id="form-heading">Registrar Nuevo Gasto</h2>
+                <form id="gasto-form" novalidate>
+                    <input type="hidden" id="gasto-id" value="">
+
+                    <div class="form-group">
+                        <label for="gasto-monto">Monto ($)</label>
+                        <input type="number" id="gasto-monto" step="0.01" min="0.01" required placeholder="Ej: 2500.00">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gasto-fecha">Fecha</label>
+                        <input type="date" id="gasto-fecha" required>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gasto-categoria">Categoría</label>
+                        <select id="gasto-categoria" required>
+                            <option value="">Seleccione una categoría...</option>
+                            <option value="Alimentación">Alimentación</option>
+                            <option value="Transporte">Transporte</option>
+                            <option value="Servicios">Servicios</option>
+                            <option value="Ocio">Ocio</option>
+                            <option value="Salud">Salud</option>
+                            <option value="Educación">Educación</option>
+                            <option value="Hogar">Hogar</option>
+                            <option value="Otros">Otros</option>
+                        </select>
+                    </div>
+
+                    <div class="form-group">
+                        <label for="gasto-descripcion">Descripción</label>
+                        <input type="text" id="gasto-descripcion" maxlength="120" required placeholder="Ej: Compra supermercado">
+                    </div>
+
+                    <div class="form-actions">
+                        <button type="submit" id="btn-save-gasto" class="btn-primary">Guardar Gasto</button>
+                        <button type="button" id="btn-cancel-edit" class="btn-secondary hidden">Cancelar Edición</button>
+                    </div>
+                </form>
+                <div id="gasto-feedback" class="feedback-msg" role="status" aria-live="polite"></div>
+            </section>
+
+            <section class="card history-card" aria-labelledby="history-heading">
+                <div class="history-header">
+                    <h2 id="history-heading">Historial de Gastos</h2>
+                    <div class="filter-group">
+                        <label for="filter-categoria" class="sr-only">Filtrar por categoría</label>
+                        <select id="filter-categoria" aria-label="Filtrar gastos por categoría">
+                            <option value="TODAS">Todas las categorías</option>
+                            <option value="Alimentación">Alimentación</option>
+                            <option value="Transporte">Transporte</option>
+                            <option value="Servicios">Servicios</option>
+                            <option value="Ocio">Ocio</option>
+                            <option value="Salud">Salud</option>
+                            <option value="Educación">Educación</option>
+                            <option value="Hogar">Hogar</option>
+                            <option value="Otros">Otros</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="table-responsive">
+                    <table class="expenses-table">
+                        <caption class="sr-only">Listado de gastos activos del usuario autenticado</caption>
+                        <thead>
+                            <tr>
+                                <th scope="col">Fecha</th>
+                                <th scope="col">Categoría</th>
+                                <th scope="col">Descripción</th>
+                                <th scope="col" class="text-right">Monto</th>
+                                <th scope="col" class="text-center">Acciones</th>
+                            </tr>
+                        </thead>
+                        <tbody id="gastos-tbody"></tbody>
+                    </table>
+                </div>
+            </section>
+        </div>
+    </main>
+
+    <!-- MODAL DE CONFIRMACIÓN PARA BAJA LÓGICA (RF-08) -->
+    <div id="delete-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-desc">
+        <div class="modal-card">
+            <h2 id="modal-title">Confirmar Eliminación</h2>
+            <p id="modal-desc" class="modal-text">¿Estás seguro de que deseas eliminar este gasto? El registro dejará de contabilizarse en tu historial activo.</p>
+            <p id="modal-gasto-detalle" class="modal-detail"></p>
+            <div class="modal-actions">
+                <button type="button" id="btn-cancel-delete" class="btn-secondary">Cancelar</button>
+                <button type="button" id="btn-confirm-delete" class="btn-danger">Eliminar Gasto</button>
+            </div>
+        </div>
+    </div>
 
     <script src="js/login.js"></script>
 </body>
