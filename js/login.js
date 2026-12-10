@@ -1,8 +1,29 @@
 document.addEventListener('DOMContentLoaded', () => {
     // ==========================================
-    // 1. NAVEGACIÓN ENTRE VISTAS Y TEMA OSCURO
+    // 1. PERSISTENCIA DE TEMA DÍA/NOCHE Y VISTAS
     // ==========================================
-    function switchView(view) {
+    const mainHeader = document.getElementById('main-header');
+    const headerUserInfo = document.getElementById('header-user-info');
+    const userGreeting = document.getElementById('user-greeting');
+    const btnLogout = document.getElementById('btn-logout');
+    const themeToggle = document.getElementById('theme-toggle');
+
+    const authView = document.getElementById('auth-view');
+    const dashboardView = document.getElementById('dashboard-view');
+
+    if (localStorage.getItem('sgg_theme') === 'dark') {
+        document.body.classList.add('dark-theme');
+        themeToggle.textContent = '☀️ Modo Claro';
+    }
+
+    themeToggle.addEventListener('click', () => {
+        document.body.classList.toggle('dark-theme');
+        const isDark = document.body.classList.contains('dark-theme');
+        localStorage.setItem('sgg_theme', isDark ? 'dark' : 'light');
+        themeToggle.textContent = isDark ? '☀️ Modo Claro' : '🌙 Modo Oscuro';
+    });
+
+    function switchAuthSubView(view) {
         document.getElementById('login-section').classList.add('hidden');
         document.getElementById('register-section').classList.add('hidden');
         document.getElementById('recover-section').classList.add('hidden');
@@ -19,19 +40,64 @@ document.addEventListener('DOMContentLoaded', () => {
 
     document.querySelectorAll('.link-btn').forEach(btn => {
         btn.addEventListener('click', () => {
-            switchView(btn.getAttribute('data-view'));
+            switchAuthSubView(btn.getAttribute('data-view'));
         });
     });
 
-    const themeToggle = document.getElementById('theme-toggle');
-    themeToggle.addEventListener('click', () => {
-        document.body.classList.toggle('dark-theme');
-        const isDark = document.body.classList.contains('dark-theme');
-        themeToggle.textContent = isDark ? '☀️ Modo Claro' : '🌙 Modo Oscuro';
+    // ==========================================
+    // 2. SEGURIDAD DE RUTAS Y CONTROL DE SESIÓN
+    // ==========================================
+    function getActiveSession() {
+        try {
+            const session = JSON.parse(localStorage.getItem('sgg_session'));
+            return session && session.email ? session : null;
+        } catch {
+            return null;
+        }
+    }
+
+    function enforceRouteSecurity() {
+        const session = getActiveSession();
+
+        if (!session) {
+            // Si no hay sesión activa, bloquear acceso al panel y forzar login
+            localStorage.removeItem('sgg_session');
+            if (window.location.hash === '#dashboard') {
+                history.replaceState(null, '', window.location.pathname);
+            }
+            dashboardView.classList.add('hidden');
+            authView.classList.remove('hidden');
+            headerUserInfo.classList.add('hidden');
+            btnLogout.classList.add('hidden');
+            mainHeader.classList.remove('in-session');
+            switchAuthSubView('login');
+            return false;
+        }
+
+        // Sesión válida: habilitar vista privada del Gestor de Gastos
+        authView.classList.add('hidden');
+        dashboardView.classList.remove('hidden');
+        headerUserInfo.classList.remove('hidden');
+        btnLogout.classList.remove('hidden');
+        mainHeader.classList.add('in-session');
+        userGreeting.textContent = `Hola, ${session.firstName} ${session.lastName}`;
+        if (window.location.hash !== '#dashboard') {
+            history.replaceState(null, '', '#dashboard');
+        }
+        resetGastoFormMode();
+        renderDashboard();
+        return true;
+    }
+
+    window.addEventListener('hashchange', enforceRouteSecurity);
+
+    btnLogout.addEventListener('click', () => {
+        localStorage.removeItem('sgg_session');
+        enforceRouteSecurity();
     });
 
     // ==========================================
-    // 2. PRIVACIDAD DE CREDENCIALES (OJITO VER/OCULTAR)
+    // 3. PRIVACIDAD DE CREDENCIALES (OJITO VER/OCULTAR)
     // ==========================================
     document.querySelectorAll('.toggle-password').forEach(button => {
         button.addEventListener('click', (e) => {
@@ -51,7 +117,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ==========================================
-    // 3. EXPRESIONES REGULARES Y UTILIDADES
+    // 4. UTILIDADES Y PERSISTENCIA DE USUARIOS
     // ==========================================
     const NAME_REGEX = /^[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+(?:\s+[a-zA-ZáéíóúÁÉÍÓÚñÑüÜ]+)*$/;
     const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[a-zA-Z]{2,}(?:\.[a-zA-Z]{2,})*$/;
@@ -71,7 +137,7 @@ document.addEventListener('DOMContentLoaded', () => {
     }
 
     // ==========================================
-    // 4. VALIDACIÓN EN TIEMPO REAL DE LOS 5 REQUISITOS
+    // 5. VALIDACIÓN EN TIEMPO REAL DE CONTRASEÑA
     // ==========================================
     function setupPasswordValidator(inputId, prefix, submitBtnId) {
         const input = document.getElementById(inputId);
@@ -115,7 +181,7 @@ document.addEventListener('DOMContentLoaded', () => {
     const resetRecoverRules = setupPasswordValidator('recover-password', 'rec', 'btn-recover');
 
     // ==========================================
-    // 5. FORMULARIO DE REGISTRO (RF-03)
+    // 6. FORMULARIO DE REGISTRO (RF-03)
     // ==========================================
     document.getElementById('register-form').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -175,11 +241,11 @@ document.addEventListener('DOMContentLoaded', () => {
         e.target.reset();
         resetRegisterRules();
 
-        setTimeout(() => switchView('login'), 1500);
+        setTimeout(() => switchAuthSubView('login'), 1500);
     });
 
     // ==========================================
-    // 6. INICIO DE SESIÓN Y BLOQUEO DE 30 SEGUNDOS (3.4)
+    // 7. INICIO DE SESIÓN Y BLOQUEO DE 30 SEGUNDOS (3.4)
     // ==========================================
     let failedAttempts = 0;
     let isLockedOut = false;
@@ -201,7 +267,18 @@ document.addEventListener('DOMContentLoaded', () => {
 
         if (user && user.password === password) {
             failedAttempts = 0;
-            showFeedback('login-feedback', `¡Bienvenido/a, ${user.firstName} ${user.lastName}! Acceso concedido.`, 'success');
+            localStorage.setItem('sgg_session', JSON.stringify({
+                email: user.email,
+                firstName: user.firstName,
+                lastName: user.lastName
+            }));
+
+            showFeedback('login-feedback', `¡Bienvenido/a, ${user.firstName} ${user.lastName}! Ingresando...`, 'success');
+            e.target.reset();
+
+            setTimeout(() => {
+                enforceRouteSecurity();
+            }, 600);
         } else {
             failedAttempts++;
             if (failedAttempts >= 3) {
@@ -229,7 +306,7 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 
     // ==========================================
-    // 7. CAMBIO DE CONTRASEÑA (RF-04)
+    // 8. CAMBIO DE CONTRASEÑA (RF-04)
     // ==========================================
     document.getElementById('recover-form').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -264,6 +341,318 @@ document.addEventListener('DOMContentLoaded', () => {
         e.target.reset();
         resetRecoverRules();
 
-        setTimeout(() => switchView('login'), 1500);
+        setTimeout(() => switchAuthSubView('login'), 1500);
     });
+
+    // ==========================================
+    // 9. MÓDULO DE GESTIÓN DE GASTOS (CRUD)
+    // ==========================================
+    const GASTOS_STORAGE_KEY = 'gastos_sgg';
+
+    const gastoForm = document.getElementById('gasto-form');
+    const formHeading = document.getElementById('form-heading');
+    const gastoIdInput = document.getElementById('gasto-id');
+    const montoInput = document.getElementById('gasto-monto');
+    const fechaInput = document.getElementById('gasto-fecha');
+    const categoriaSelect = document.getElementById('gasto-categoria');
+    const descripcionInput = document.getElementById('gasto-descripcion');
+    const btnSaveGasto = document.getElementById('btn-save-gasto');
+    const btnCancelEdit = document.getElementById('btn-cancel-edit');
+    const filterCategoria = document.getElementById('filter-categoria');
+    const tbody = document.getElementById('gastos-tbody');
+    const totalGastadoEl = document.getElementById('total-gastado');
+    const totalMovimientosEl = document.getElementById('total-movimientos');
+
+    // Modal de Baja Lógica (RF-08)
+    const deleteModal = document.getElementById('delete-modal');
+    const modalDetalle = document.getElementById('modal-gasto-detalle');
+    const btnCancelDelete = document.getElementById('btn-cancel-delete');
+    const btnConfirmDelete = document.getElementById('btn-confirm-delete');
+    let pendingDeleteId = null;
+    let lastFocusedElement = null;
+
+    const currencyFormatter = new Intl.NumberFormat('es-AR', {
+        style: 'currency',
+        currency: 'ARS',
+        minimumFractionDigits: 2
+    });
+
+    function getAllGastos() {
+        try {
+            return JSON.parse(localStorage.getItem(GASTOS_STORAGE_KEY)) || [];
+        } catch {
+            return [];
+        }
+    }
+
+    function saveAllGastos(gastos) {
+        localStorage.setItem(GASTOS_STORAGE_KEY, JSON.stringify(gastos));
+    }
+
+    function getUserActiveGastos(userEmail) {
+        return getAllGastos().filter(
+            g => g.email_usuario === userEmail && g.estado_activo === true
+        );
+    }
+
+    function setTodayDefaultDate() {
+        const today = new Date();
+        const yyyy = today.getFullYear();
+        const mm = String(today.getMonth() + 1).padStart(2, '0');
+        const dd = String(today.getDate()).padStart(2, '0');
+        fechaInput.value = `${yyyy}-${mm}-${dd}`;
+    }
+
+    function resetGastoFormMode() {
+        gastoIdInput.value = '';
+        gastoForm.reset();
+        setTodayDefaultDate();
+        formHeading.textContent = 'Registrar Nuevo Gasto';
+        btnSaveGasto.textContent = 'Guardar Gasto';
+        btnCancelEdit.classList.add('hidden');
+        const fb = document.getElementById('gasto-feedback');
+        fb.textContent = '';
+        fb.className = 'feedback-msg';
+    }
+
+    // RF-06 (Historial Dinámico) y RF-09 (Panel de Resumen)
+    function renderDashboard() {
+        const session = getActiveSession();
+        if (!session) return;
+
+        const userActiveGastos = getUserActiveGastos(session.email);
+
+        // RF-09: Cálculo dinámico del Total Gastado sobre registros activos del usuario
+        const total = userActiveGastos.reduce((acc, g) => acc + Number(g.monto), 0);
+        totalGastadoEl.textContent = currencyFormatter.format(total);
+        totalMovimientosEl.textContent = String(userActiveGastos.length);
+
+        const selectedCategory = filterCategoria.value;
+        const filteredGastos = selectedCategory === 'TODAS'
+            ? userActiveGastos
+            : userActiveGastos.filter(g => g.categoria === selectedCategory);
+
+        const sortedGastos = [...filteredGastos].sort((a, b) => b.fecha.localeCompare(a.fecha));
+
+        tbody.innerHTML = '';
+
+        if (sortedGastos.length === 0) {
+            const emptyRow = document.createElement('tr');
+            const emptyCell = document.createElement('td');
+            emptyCell.colSpan = 5;
+            emptyCell.className = 'empty-state';
+            emptyCell.textContent = userActiveGastos.length === 0
+                ? 'Aún no tienes gastos registrados. ¡Carga tu primer movimiento!'
+                : 'No hay gastos activos en la categoría seleccionada.';
+            emptyRow.appendChild(emptyCell);
+            tbody.appendChild(emptyRow);
+            return;
+        }
+
+        sortedGastos.forEach(gasto => {
+            const tr = document.createElement('tr');
+
+            const tdFecha = document.createElement('td');
+            tdFecha.textContent = gasto.fecha;
+
+            const tdCategoria = document.createElement('td');
+            const badge = document.createElement('span');
+            badge.className = 'category-badge';
+            badge.textContent = gasto.categoria;
+            tdCategoria.appendChild(badge);
+
+            const tdDescripcion = document.createElement('td');
+            tdDescripcion.textContent = gasto.descripcion;
+
+            const tdMonto = document.createElement('td');
+            tdMonto.className = 'text-right amount-cell';
+            tdMonto.textContent = currencyFormatter.format(gasto.monto);
+
+            const tdAcciones = document.createElement('td');
+            tdAcciones.className = 'text-center actions-cell';
+
+            const btnEdit = document.createElement('button');
+            btnEdit.type = 'button';
+            btnEdit.className = 'btn-action btn-edit';
+            btnEdit.textContent = 'Editar';
+            btnEdit.setAttribute('aria-label', `Editar gasto ${gasto.descripcion}`);
+            btnEdit.addEventListener('click', () => startEditGasto(gasto.id));
+
+            const btnDelete = document.createElement('button');
+            btnDelete.type = 'button';
+            btnDelete.className = 'btn-action btn-delete';
+            btnDelete.textContent = 'Eliminar';
+            btnDelete.setAttribute('aria-label', `Eliminar gasto ${gasto.descripcion}`);
+            btnDelete.addEventListener('click', () => openDeleteModal(gasto));
+
+            tdAcciones.appendChild(btnEdit);
+            tdAcciones.appendChild(btnDelete);
+
+            tr.appendChild(tdFecha);
+            tr.appendChild(tdCategoria);
+            tr.appendChild(tdDescripcion);
+            tr.appendChild(tdMonto);
+            tr.appendChild(tdAcciones);
+
+            tbody.appendChild(tr);
+        });
+    }
+
+    // RF-05 (Crear) y RF-07 (Actualizar)
+    gastoForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const session = getActiveSession();
+        if (!session) return enforceRouteSecurity();
+
+        const monto = parseFloat(montoInput.value);
+        const fecha = fechaInput.value;
+        const categoria = categoriaSelect.value;
+        const descripcion = descripcionInput.value.trim();
+
+        if (isNaN(monto) || monto <= 0) {
+            montoInput.focus();
+            return showFeedback('gasto-feedback', 'El monto debe ser mayor a cero (no se permiten negativos ni 0).', 'error');
+        }
+
+        if (!fecha) {
+            fechaInput.focus();
+            return showFeedback('gasto-feedback', 'Debes seleccionar una fecha válida.', 'error');
+        }
+
+        if (!categoria) {
+            categoriaSelect.focus();
+            return showFeedback('gasto-feedback', 'Debes seleccionar una categoría del listado.', 'error');
+        }
+
+        if (!descripcion) {
+            descripcionInput.focus();
+            return showFeedback('gasto-feedback', 'La descripción del gasto es obligatoria.', 'error');
+        }
+
+        const allGastos = getAllGastos();
+        const editingId = gastoIdInput.value;
+
+        if (editingId) {
+            const index = allGastos.findIndex(
+                g => g.id === editingId && g.email_usuario === session.email && g.estado_activo === true
+            );
+
+            if (index === -1) {
+                resetGastoFormMode();
+                return showFeedback('gasto-feedback', 'No se encontró el gasto a editar.', 'error');
+            }
+
+            allGastos[index] = {
+                ...allGastos[index],
+                monto: Number(monto.toFixed(2)),
+                fecha,
+                categoria,
+                descripcion
+            };
+
+            saveAllGastos(allGastos);
+            resetGastoFormMode();
+            renderDashboard();
+            showFeedback('gasto-feedback', 'Gasto actualizado correctamente.', 'success');
+        } else {
+            const nuevoGasto = {
+                id: `gasto_${Date.now()}_${Math.random().toString(36).slice(2, 7)}`,
+                email_usuario: session.email,
+                monto: Number(monto.toFixed(2)),
+                fecha,
+                categoria,
+                descripcion,
+                estado_activo: true
+            };
+
+            allGastos.push(nuevoGasto);
+            saveAllGastos(allGastos);
+            resetGastoFormMode();
+            renderDashboard();
+            showFeedback('gasto-feedback', 'Gasto registrado con éxito.', 'success');
+        }
+    });
+
+    function startEditGasto(id) {
+        const session = getActiveSession();
+        if (!session) return;
+
+        const gasto = getUserActiveGastos(session.email).find(g => g.id === id);
+        if (!gasto) return;
+
+        gastoIdInput.value = gasto.id;
+        montoInput.value = gasto.monto;
+        fechaInput.value = gasto.fecha;
+        categoriaSelect.value = gasto.categoria;
+        descripcionInput.value = gasto.descripcion;
+
+        formHeading.textContent = 'Editar Gasto';
+        btnSaveGasto.textContent = 'Actualizar Gasto';
+        btnCancelEdit.classList.remove('hidden');
+        showFeedback('gasto-feedback', '', '');
+        montoInput.focus();
+    }
+
+    btnCancelEdit.addEventListener('click', resetGastoFormMode);
+
+    // RF-08: Baja Lógica (Soft Delete) con Modal de Confirmación
+    function openDeleteModal(gasto) {
+        pendingDeleteId = gasto.id;
+        lastFocusedElement = document.activeElement;
+        modalDetalle.textContent = `${gasto.fecha} • ${gasto.categoria} • "${gasto.descripcion}" (${currencyFormatter.format(gasto.monto)})`;
+        deleteModal.classList.remove('hidden');
+        btnCancelDelete.focus();
+    }
+
+    function closeDeleteModal() {
+        pendingDeleteId = null;
+        deleteModal.classList.add('hidden');
+        if (lastFocusedElement) {
+            lastFocusedElement.focus();
+        }
+    }
+
+    btnCancelDelete.addEventListener('click', closeDeleteModal);
+
+    btnConfirmDelete.addEventListener('click', () => {
+        const session = getActiveSession();
+        if (!session || !pendingDeleteId) return closeDeleteModal();
+
+        // Baja lógica: cambia estado_activo a false sin eliminar el objeto (sin splice)
+        const allGastos = getAllGastos();
+        const index = allGastos.findIndex(
+            g => g.id === pendingDeleteId && g.email_usuario === session.email
+        );
+
+        if (index !== -1) {
+            allGastos[index].estado_activo = false;
+            saveAllGastos(allGastos);
+
+            if (gastoIdInput.value === pendingDeleteId) {
+                resetGastoFormMode();
+            }
+
+            renderDashboard();
+            showFeedback('gasto-feedback', 'Gasto eliminado (baja lógica aplicada correctamente).', 'success');
+        }
+
+        closeDeleteModal();
+    });
+
+    document.addEventListener('keydown', (e) => {
+        if (e.key === 'Escape' && !deleteModal.classList.contains('hidden')) {
+            closeDeleteModal();
+        }
+    });
+
+    deleteModal.addEventListener('click', (e) => {
+        if (e.target === deleteModal) {
+            closeDeleteModal();
+        }
+    });
+
+    filterCategoria.addEventListener('change', renderDashboard);
+
+    // Inicialización de seguridad al cargar la aplicación
+    enforceRouteSecurity();
 });
