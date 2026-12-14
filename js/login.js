@@ -18,22 +18,41 @@ document.addEventListener('DOMContentLoaded', () => {
         f1: '🏎️ Modo: Fórmula 1'
     };
 
-    function applyTheme(theme) {
-        const validTheme = THEMES.includes(theme) ? theme : 'light';
-        document.body.classList.remove('light-theme', 'dark-theme', 'f1-theme');
-        document.body.classList.add(`${validTheme}-theme`);
-        themeToggle.textContent = THEME_LABELS[validTheme];
-        localStorage.setItem('sgg_theme', validTheme);
+    let activeTheme = 'light';
+    try {
+        const savedTheme = localStorage.getItem('sgg_theme');
+        if (THEMES.includes(savedTheme)) {
+            activeTheme = savedTheme;
+        }
+    } catch {
+        // Fallback en memoria si el navegador restringe localStorage
     }
 
-    applyTheme(localStorage.getItem('sgg_theme'));
+    function applyTheme(theme) {
+        activeTheme = THEMES.includes(theme) ? theme : 'light';
+        document.body.classList.remove('light-theme', 'dark-theme', 'f1-theme');
+        document.body.classList.add(`${activeTheme}-theme`);
 
-    themeToggle.addEventListener('click', () => {
-        const currentTheme = localStorage.getItem('sgg_theme') || 'light';
-        const currentIndex = THEMES.indexOf(currentTheme);
-        const nextTheme = THEMES[(currentIndex + 1) % THEMES.length];
-        applyTheme(nextTheme);
-    });
+        if (themeToggle) {
+            themeToggle.textContent = THEME_LABELS[activeTheme];
+        }
+
+        try {
+            localStorage.setItem('sgg_theme', activeTheme);
+        } catch {
+            // Ignorar error de cuota/privacidad
+        }
+    }
+
+    applyTheme(activeTheme);
+
+    if (themeToggle) {
+        themeToggle.addEventListener('click', (e) => {
+            e.preventDefault();
+            const nextIndex = (THEMES.indexOf(activeTheme) + 1) % THEMES.length;
+            applyTheme(THEMES[nextIndex]);
+        });
+    }
 
     function switchAuthSubView(view) {
         document.getElementById('login-section').classList.add('hidden');
