@@ -424,13 +424,32 @@ document.addEventListener('DOMContentLoaded', () => {
         );
     }
 
-    function setTodayDefaultDate() {
+    // Fecha local actual (YYYY-MM-DD) y actualización dinámica diaria del máximo permitido
+    function getTodayLocalDate() {
         const today = new Date();
         const yyyy = today.getFullYear();
         const mm = String(today.getMonth() + 1).padStart(2, '0');
         const dd = String(today.getDate()).padStart(2, '0');
-        fechaInput.value = `${yyyy}-${mm}-${dd}`;
+        return `${yyyy}-${mm}-${dd}`;
     }
+
+    function syncMaxExpenseDate() {
+        const todayStr = getTodayLocalDate();
+        fechaInput.max = todayStr;
+        return todayStr;
+    }
+
+    function setTodayDefaultDate() {
+        const todayStr = syncMaxExpenseDate();
+        fechaInput.value = todayStr;
+    }
+
+    // Mantener el límite máximo actualizado automáticamente cada día
+    fechaInput.addEventListener('focus', syncMaxExpenseDate);
+    document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) syncMaxExpenseDate();
+    });
+    setInterval(syncMaxExpenseDate, 60000);
 
     function resetGastoFormMode() {
         gastoIdInput.value = '';
@@ -536,6 +555,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const fecha = fechaInput.value;
         const categoria = categoriaSelect.value;
         const descripcion = descripcionInput.value.trim();
+        const todayStr = syncMaxExpenseDate();
 
         if (isNaN(monto) || monto <= 0) {
             montoInput.focus();
@@ -545,6 +565,11 @@ document.addEventListener('DOMContentLoaded', () => {
         if (!fecha) {
             fechaInput.focus();
             return showFeedback('gasto-feedback', 'Debes seleccionar una fecha válida.', 'error');
+        }
+
+        if (fecha > todayStr) {
+            fechaInput.focus();
+            return showFeedback('gasto-feedback', 'No se pueden ingresar gastos con fecha futura. El límite máximo es el día de hoy.', 'error');
         }
 
         if (!categoria) {
@@ -608,6 +633,7 @@ document.addEventListener('DOMContentLoaded', () => {
         const gasto = getUserActiveGastos(session.email).find(g => g.id === id);
         if (!gasto) return;
 
+        syncMaxExpenseDate();
         gastoIdInput.value = gasto.id;
         montoInput.value = gasto.monto;
         fechaInput.value = gasto.fecha;
