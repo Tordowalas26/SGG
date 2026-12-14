@@ -1,4 +1,5 @@
-:root {
+:root,
+body.light-theme {
     --bg-color: #f4f6f9;
     --card-bg: #ffffff;
     --text-color: #111827;
@@ -32,10 +33,12 @@ body.dark-theme {
     --badge-bg: #1e3a8a;
     --badge-text: #dbeafe;
     --row-hover: #283548;
+    --card-radius: 10px;
+    --control-radius: 6px;
 }
 
 /* ==========================================
-   TEMA FÓRMULA 1 (PIT-WALL & TELEMETRÍA)
+   MODO FÓRMULA 1 (PIT-WALL & TELEMETRÍA)
    ========================================== */
 body.f1-theme {
     --bg-color: #0b0d11;
@@ -43,34 +46,34 @@ body.f1-theme {
     --text-color: #ffffff;
     --text-muted: #cbd5e1;
     --border-color: #2c3340;
-    --primary-color: #dc0600;
-    --primary-hover: #b30500;
-    --accent-color: #ff4d4d;
+    --primary-color: #b90500;
+    --primary-hover: #960400;
+    --accent-color: #ff5252;
     --danger-color: #ff6b6b;
-    --danger-hover: #b30500;
+    --danger-hover: #960400;
     --success-color: #00e676;
     --badge-bg: #2d0a0a;
-    --badge-text: #ff8585;
+    --badge-text: #ff9e9e;
     --row-hover: #1d222d;
     --card-radius: 4px;
     --control-radius: 3px;
     background-image:
-        linear-gradient(45deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%),
-        linear-gradient(-45deg, rgba(255, 255, 255, 0.025) 25%, transparent 25%),
-        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.025) 75%),
-        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.025) 75%);
+        linear-gradient(45deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+        linear-gradient(-45deg, rgba(255, 255, 255, 0.03) 25%, transparent 25%),
+        linear-gradient(45deg, transparent 75%, rgba(255, 255, 255, 0.03) 75%),
+        linear-gradient(-45deg, transparent 75%, rgba(255, 255, 255, 0.03) 75%);
     background-size: 16px 16px;
     background-position: 0 0, 0 8px, 8px -8px, -8px 0;
 }
 
-body.f1-theme header.in-session {
-    border-bottom: 3px solid #dc0600;
+body.f1-theme header {
+    border-bottom: 3px solid #e10600;
 }
 
 body.f1-theme .auth-card,
 body.f1-theme .card,
 body.f1-theme .modal-card {
-    border-top: 3px solid #dc0600;
+    border-top: 3px solid #e10600;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.55);
 }
 
@@ -83,7 +86,7 @@ body.f1-theme .brand-badge {
 }
 
 body.f1-theme .summary-card {
-    border-left: 4px solid #dc0600;
+    border-left: 4px solid #e10600;
     border-top: 1px solid var(--border-color);
 }
 
@@ -99,8 +102,12 @@ body.f1-theme .btn-danger {
     font-style: italic;
 }
 
+body.f1-theme #theme-toggle {
+    border-color: #e10600;
+}
+
 body.f1-theme .expenses-table th {
-    border-bottom: 2px solid #dc0600;
+    border-bottom: 2px solid #e10600;
     letter-spacing: 0.05em;
 }
 
@@ -159,22 +166,6 @@ header.in-session {
     display: flex;
     align-items: center;
     gap: 0.65rem;
-}
-
-.theme-select {
-    width: auto;
-    padding: 0.5rem 0.85rem;
-    border: 1px solid var(--border-color);
-    background-color: var(--card-bg);
-    color: var(--text-color);
-    border-radius: var(--control-radius);
-    font-size: 0.9rem;
-    font-weight: 600;
-    cursor: pointer;
-}
-
-.theme-select:hover {
-    background-color: var(--row-hover);
 }
 
 .auth-container {
@@ -335,6 +326,7 @@ select:focus {
     background-color: var(--card-bg);
     color: var(--text-color);
     border-radius: var(--control-radius);
+    font-size: 0.9rem;
     font-weight: 600;
     cursor: pointer;
 }
